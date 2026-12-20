@@ -1,6 +1,7 @@
-"""Validate the task graph in an artmis-agent task file."""
+"""Validate the task graph and check worker brief approvals."""
 
 import argparse
+import hashlib
 import json
 import sys
 from graphlib import CycleError, TopologicalSorter
@@ -8,6 +9,10 @@ from pathlib import Path
 
 
 STATUSES = {"pending", "running", "blocked", "failed", "in_review", "complete"}
+WORKER_BRIEF_FIELDS = (
+    "id", "goal", "role", "milestone", "dependencies", "acceptance_criteria",
+    "write_paths", "deliverables", "verification", "worker_brief",
+)
 
 
 def unique_fields(pairs):
@@ -69,14 +74,51 @@ def validate_tasks(document):
     return len(graph)
 
 
+def review_worker_brief(document, task_id, *, require_approval):
+    task = next((item for item in document["tasks"] if item["id"] == task_id), None)
+    if task is None:
+        raise ValueError(f"unknown task {task_id!r}")
+
+    text = task.get("worker_brief")
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError(f"{task_id!r}: a review requires a nonempty inline worker_brief")
+
+    brief = {field: task[field] for field in WORKER_BRIEF_FIELDS if field in task}
+    serialized = json.dumps(brief, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    revision = hashlib.sha256(serialized.encode("utf-8")).hexdigest()
+
+    if require_approval:
+        approval = task.get("worker_approval")
+        if not isinstance(approval, dict) or not all(
+            isinstance(approval.get(field), str) and approval[field].strip()
+            for field in ("approved_by", "approved_at", "source")
+        ):
+            raise ValueError(f"{task_id!r}: missing user approval and its recorded source")
+        if approval.get("revision") != revision:
+            raise ValueError(f"{task_id!r}: approval does not match the current brief revision")
+
+    return {"revision": revision, "brief": brief}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("task_file", type=Path, help="path to a TASKS.json file")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--review-brief", metavar="TASK_ID", help="show the exact brief and its revision")
+    modes.add_argument(
+        "--check-approval", metavar="TASK_ID", help="show the brief only if its recorded approval matches"
+    )
     args = parser.parse_args()
 
     try:
         document = read_record_json(args.task_file)
         task_count = validate_tasks(document)
+        if args.review_brief is not None or args.check_approval is not None:
+            require_approval = args.check_approval is not None
+            task_id = args.check_approval if require_approval else args.review_brief
+            review = review_worker_brief(document, task_id, require_approval=require_approval)
+            print(json.dumps(review, indent=2))
+            return 0
     except (OSError, ValueError) as error:
         print(f"{args.task_file}: {error}", file=sys.stderr)
         return 1

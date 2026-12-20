@@ -21,6 +21,8 @@ Capture the objective, scope, constraints, assumptions, functional and non-funct
 
 Use [project planning](../references/project-planning.md) to turn milestones into task records and validate their dependency graph. Establish shared interface contracts before scheduling concurrent changes.
 
+Use [project staffing](../references/project-staffing.md) to turn useful workstreams into project-specific worker briefs. Delegate that planning to a read-only Project Staffing Planner when the user asks for it or the task is substantial and the team design needs separate analysis, provided the host permits delegation. Review the plan and register only accepted assignments before scheduling.
+
 Use [orchestration](../references/orchestration.md) to choose the execution mode, schedule ready tasks, manage resource limits and recover interrupted assignments. For specialist work, follow [collaboration](../references/collaboration.md) for task briefs, file ownership, cross-agent communication and evidence handoffs.
 
 ## 4. Coordinate implementation
