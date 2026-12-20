@@ -89,3 +89,7 @@ python -B -m unittest discover -s tests -v
 | [`assets/project-templates/`](assets/project-templates/) | Templates for `.forge/` records |
 | [`scripts/`](scripts/) | Project initialization, checkpointing, and validation helpers |
 | [`tests/`](tests/) | Worker brief and approval CLI tests |
+
+## License
+
+Artemis Agent is released under the MIT License. See [LICENSE](LICENSE).
