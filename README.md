@@ -31,6 +31,17 @@ with the current files and test results, then continue the next ready task.
 
 The [orchestrator](agents/orchestrator.md) owns scope, task dependencies, integration, and final acceptance. For work that benefits from specialists, it uses the [role instructions](agents/) to assign independent tasks when delegation is available and permitted. It can handle the work directly when delegation is unavailable. Delivery reports identify what passed, what failed, and what remains blocked.
 
+### Plan and approve worker briefs
+
+For work with several independent assignments, ask for a staffing plan with project-specific workers, their responsibilities, dependencies, and verification steps. You can ask to approve each brief before the orchestrator dispatches it.
+
+```text
+$artmis-agent Plan the staffing for this CSV import. Show each worker's
+scope, write paths, and checks, and wait for my approval before starting.
+```
+
+When an assignment requires approval, the orchestrator presents the exact brief and its revision, then records the approval source in `.forge/TASKS.json`. It checks the approval before dispatching, resuming, or reassigning the work. Changes to the brief or its write paths require fresh approval. Updates to task status or test evidence leave the revision valid. See the [staffing workflow](references/project-staffing.md) and [brief approval workflow](references/project-planning.md#record-approval-for-an-exact-brief).
+
 ## Project records
 
 For substantial work, the skill keeps records in `.forge/` at the root of the application it is working on. Those records let a later session verify what has already been done before continuing.
@@ -55,6 +66,19 @@ python -B scripts/validate_tasks.py "path/to/project/.forge/TASKS.json"
 
 The initializer creates missing records and preserves existing ones. The validators check record structure and task dependencies. Run the application's own build and tests to verify behavior. See the [project memory workflow](references/memory-management.md) for checkpointing and resuming.
 
+Use `--review-brief` to print a brief and its revision. Use `--check-approval` to check that the task has a recorded approval with a matching revision and a source. The orchestrator also verifies that the source records the user's approval. Replace `TASK_ID` with the task ID in `TASKS.json`.
+
+```sh
+python -B scripts/validate_tasks.py "path/to/project/.forge/TASKS.json" --review-brief TASK_ID
+python -B scripts/validate_tasks.py "path/to/project/.forge/TASKS.json" --check-approval TASK_ID
+```
+
+## Run the skill's tests
+
+```sh
+python -B -m unittest discover -s tests -v
+```
+
 ## Repository layout
 
 | Path | Contents |
@@ -64,3 +88,4 @@ The initializer creates missing records and preserves existing ones. The validat
 | [`references/`](references/) | Workflows for planning, collaboration, debugging, testing, security, and deployment |
 | [`assets/project-templates/`](assets/project-templates/) | Templates for `.forge/` records |
 | [`scripts/`](scripts/) | Project initialization, checkpointing, and validation helpers |
+| [`tests/`](tests/) | Worker brief and approval CLI tests |
